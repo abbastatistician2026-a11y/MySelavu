@@ -18,7 +18,14 @@ data class Effective<T>(
 )
 
 /** When an edit should start applying. */
-enum class ApplyFrom { THIS_PERIOD, NEXT_PERIOD }
+enum class ApplyFrom {
+    /** From this month onwards (stored as a rule). */
+    THIS_PERIOD,
+    /** From next month onwards; this month stays as it is. */
+    NEXT_PERIOD,
+    /** Only this month (e.g. unpaid leave, a skipped bill). Future months keep the usual value; no rule is stored. */
+    ONLY_THIS_PERIOD,
+}
 
 object EffectiveFrom {
 
@@ -42,7 +49,7 @@ object EffectiveFrom {
 
     /** The effectiveFrom date to store for an edit made during [current]. */
     fun effectiveDateFor(applyFrom: ApplyFrom, current: BudgetPeriod): LocalDate = when (applyFrom) {
-        ApplyFrom.THIS_PERIOD -> current.start
+        ApplyFrom.THIS_PERIOD, ApplyFrom.ONLY_THIS_PERIOD -> current.start
         ApplyFrom.NEXT_PERIOD -> current.end.plusDays(1)
     }
 }

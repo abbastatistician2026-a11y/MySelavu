@@ -28,6 +28,8 @@ data class CategoryCard(
     val category: CategoryEntity,
     /** This month's planned allocation (before carry-in and moves). */
     val allocation: Money,
+    /** Carried from last month: positive = leftover, negative = overspending taken from this month. */
+    val carryIn: Money,
     val available: Money,
     val spent: Money,
     val remaining: Money,
@@ -102,7 +104,7 @@ fun buildDashboard(
             val learned = SpendingPattern.expectedFraction(history[cat.id].orEmpty(), elapsed, length)
             val warning = if (status.type == CategoryType.SAVINGS) null
             else Warnings.evaluate(status.spent, status.available, elapsed, length, learned)
-            CategoryCard(cat, status.allocation, status.available, status.spent, status.remaining, warning, learned != null)
+            CategoryCard(cat, status.allocation, status.carryIn, status.available, status.spent, status.remaining, warning, learned != null)
         }
 
     val overall = Warnings.evaluate(summary.spendingSpent, summary.spendingAvailable, elapsed, length)

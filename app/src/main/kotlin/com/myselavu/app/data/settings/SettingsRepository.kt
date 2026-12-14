@@ -25,6 +25,8 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val budgetStartDay: Int = 1,
     val unspentMode: UnspentMode = UnspentMode.MOVE_TO_SAVINGS,
+    /** Cover overspent categories at month end from savings, then the Savings pot, then next month. */
+    val coverOverspending: Boolean = true,
     val lastPaymentMethod: PaymentMethod = PaymentMethod.DEFAULT,
     val dailySummaryEnabled: Boolean = true,
     /** Minutes after midnight; default 9:00 PM. */
@@ -54,6 +56,7 @@ class SettingsRepository(private val context: Context) {
         val theme = stringPreferencesKey("theme")
         val startDay = intPreferencesKey("budget_start_day")
         val unspentMode = stringPreferencesKey("unspent_mode")
+        val coverOverspend = booleanPreferencesKey("cover_overspending")
         val lastMethod = stringPreferencesKey("last_payment_method")
         val dailySummary = booleanPreferencesKey("daily_summary")
         val dailySummaryMinutes = intPreferencesKey("daily_summary_minutes")
@@ -76,6 +79,7 @@ class SettingsRepository(private val context: Context) {
             theme = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.theme,
             budgetStartDay = (p[Keys.startDay] ?: d.budgetStartDay).coerceIn(1, 28),
             unspentMode = p[Keys.unspentMode]?.let { runCatching { UnspentMode.valueOf(it) }.getOrNull() } ?: d.unspentMode,
+            coverOverspending = p[Keys.coverOverspend] ?: d.coverOverspending,
             lastPaymentMethod = p[Keys.lastMethod]?.let { runCatching { PaymentMethod.valueOf(it) }.getOrNull() } ?: d.lastPaymentMethod,
             dailySummaryEnabled = p[Keys.dailySummary] ?: d.dailySummaryEnabled,
             dailySummaryMinutes = p[Keys.dailySummaryMinutes] ?: d.dailySummaryMinutes,
@@ -97,6 +101,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setLanguage(tag: String) = context.dataStore.edit { it[Keys.language] = tag }
     suspend fun setTheme(mode: ThemeMode) = context.dataStore.edit { it[Keys.theme] = mode.name }
     suspend fun setBudgetStartDay(day: Int) = context.dataStore.edit { it[Keys.startDay] = day.coerceIn(1, 28) }
+    suspend fun setCoverOverspending(on: Boolean) = context.dataStore.edit { it[Keys.coverOverspend] = on }
     suspend fun setUnspentMode(mode: UnspentMode) = context.dataStore.edit { it[Keys.unspentMode] = mode.name }
     suspend fun setLastPaymentMethod(m: PaymentMethod) = context.dataStore.edit { it[Keys.lastMethod] = m.name }
     suspend fun setDailySummary(enabled: Boolean, minutes: Int) = context.dataStore.edit {
@@ -120,6 +125,7 @@ class SettingsRepository(private val context: Context) {
             "profileName" to s.profileName, "theme" to s.theme.name, "budgetStartDay" to s.budgetStartDay,
             "unspentMode" to s.unspentMode.name, "lastPaymentMethod" to s.lastPaymentMethod.name,
             "hideAmounts" to s.hideAmounts, "keepHistoryYears" to s.keepHistoryYears,
+            "coverOverspending" to s.coverOverspending,
         )
     }
 
@@ -131,6 +137,7 @@ class SettingsRepository(private val context: Context) {
         (values["lastPaymentMethod"] as? String)?.let { v -> runCatching { PaymentMethod.valueOf(v) }.getOrNull()?.let { p[Keys.lastMethod] = it.name } }
         (values["hideAmounts"] as? Boolean)?.let { p[Keys.hideAmounts] = it }
         (values["keepHistoryYears"] as? Number)?.let { p[Keys.keepYears] = it.toInt() }
+        (values["coverOverspending"] as? Boolean)?.let { p[Keys.coverOverspend] = it }
         p[Keys.setupDone] = true
     }
 

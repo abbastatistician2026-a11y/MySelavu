@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -122,19 +124,35 @@ fun parseMoneyOrZero(text: String): Money = IndianFormat.parse(text) ?: Money.ZE
 fun Money.toInputText(): String =
     if (paise % 100 == 0L) (paise / 100).toString() else IndianFormat.format(this, withSymbol = false).replace(",", "")
 
-/** "Apply from this month or from next month?" */
+/** "From this month, from next month, or only this month?" */
 @Composable
-fun ApplyFromDialog(onChoose: (ApplyFrom) -> Unit, onDismiss: () -> Unit) {
+fun ApplyFromDialog(
+    onChoose: (ApplyFrom) -> Unit,
+    onDismiss: () -> Unit,
+    allowOnlyThisMonth: Boolean = false,
+    onlyThisMonthLabel: Int = R.string.apply_only_this_month,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.apply_from_title)) },
-        text = { Text(stringResource(R.string.apply_from_text)) },
-        confirmButton = {
-            TextButton(onClick = { onChoose(ApplyFrom.THIS_PERIOD) }) { Text(stringResource(R.string.apply_this_month)) }
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.apply_from_text))
+                OutlinedButton(onClick = { onChoose(ApplyFrom.THIS_PERIOD) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.apply_this_month))
+                }
+                OutlinedButton(onClick = { onChoose(ApplyFrom.NEXT_PERIOD) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.apply_next_month))
+                }
+                if (allowOnlyThisMonth) {
+                    OutlinedButton(onClick = { onChoose(ApplyFrom.ONLY_THIS_PERIOD) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(onlyThisMonthLabel))
+                    }
+                }
+            }
         },
-        dismissButton = {
-            TextButton(onClick = { onChoose(ApplyFrom.NEXT_PERIOD) }) { Text(stringResource(R.string.apply_next_month)) }
-        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

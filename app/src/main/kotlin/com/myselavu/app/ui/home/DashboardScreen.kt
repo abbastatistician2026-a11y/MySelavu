@@ -295,6 +295,13 @@ fun CategoryCardView(card: CategoryCard, hidden: Boolean, onClick: () -> Unit) {
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth().height(10.dp),
             )
+            if (card.carryIn.isNegative) {
+                Text(stringResource(R.string.carry_in_negative, (-card.carryIn).display(hidden)), style = MaterialTheme.typography.bodySmall,
+                    color = LocalStatusColors.current.careful)
+            } else if (card.carryIn.isPositive) {
+                Text(stringResource(R.string.carry_in_positive, card.carryIn.display(hidden)), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (card.warning == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(AppIcons.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -375,14 +382,22 @@ fun ExpenseRow(e: ExpenseEntity, category: CategoryEntity?, hidden: Boolean, onC
                 )
                 val method = methodLabel(e.method)
                 Text(
-                    listOfNotNull(category?.name?.takeIf { e.note.isNotBlank() }, if (showDate) formatDate(e.date, "d MMM") else null, method)
+                    listOfNotNull(
+                        if (e.amountPaise < 0) stringResource(R.string.refund_label) else null,
+                        category?.name?.takeIf { e.note.isNotBlank() }, if (showDate) formatDate(e.date, "d MMM") else null, method,
+                    )
                         .joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(methodEmoji(e.method), modifier = Modifier.padding(horizontal = 6.dp))
-            Text(Money(e.amountPaise).display(hidden), style = MaterialTheme.typography.titleMedium)
+            if (e.amountPaise < 0) {
+                Text("+" + Money(-e.amountPaise).display(hidden), style = MaterialTheme.typography.titleMedium,
+                    color = LocalStatusColors.current.good)
+            } else {
+                Text(Money(e.amountPaise).display(hidden), style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

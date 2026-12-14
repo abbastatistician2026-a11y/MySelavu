@@ -59,7 +59,13 @@ data class UiMessage(
 )
 
 /** One fixed expense as shown on the "Fixed expenses" screen. */
-data class FixedItem(val id: Long, val latest: FixedExpenseRuleEntity, val inThisMonth: PeriodFixedExpenseEntity?)
+data class FixedItem(
+    val id: Long,
+    val latest: FixedExpenseRuleEntity,
+    val inThisMonth: PeriodFixedExpenseEntity?,
+    /** Active, but removed from this month only ("skip this month"). */
+    val skippedThisMonth: Boolean = false,
+)
 
 class AppViewModel(private val c: AppContainer) : ViewModel() {
     private val repo = c.repository
@@ -111,7 +117,8 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
             rules.groupBy { it.fixedExpenseId }.mapNotNull { (id, list) ->
                 val latest = list.maxWith(compareBy<FixedExpenseRuleEntity>({ it.effectiveFrom }, { it.id }))
                 val row = rows.firstOrNull { it.fixedExpenseId == id }
-                if (!latest.active && row == null) null else FixedItem(id, latest, row)
+                val skipped = latest.active && !latest.effectiveFrom.isAfter(p.startDate) && row == null
+                if (!latest.active && row == null) null else FixedItem(id, latest, row, skipped)
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -136,6 +143,12 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     private fun say(msg: UiMessage) { _messages.tryEmit(msg) }
 
+    private fun savedMessage(applyFrom: ApplyFrom): Int = when (applyFrom) {
+        ApplyFrom.THIS_PERIOD -> R.string.saved_this_month
+        ApplyFrom.NEXT_PERIOD -> R.string.saved_next_month
+        ApplyFrom.ONLY_THIS_PERIOD -> R.string.saved_only_this_month
+    }
+
     fun today(): LocalDate = c.clock.today()
 
     // ---------- Setup ----------
@@ -158,7 +171,12 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun saveExpense(expense: ExpenseEntity, saveAsTemplate: Boolean, templateName: String) = viewModelScope.launch {
-        val (id, unusual) = repo.saveExpense(expense)
+        val result = repo.saveExpense(expense)
+        val id = result.id
+        val unusual = result.unusual
+        if (!result.potCorrection.isZero) {
+            say(UiMessage(R.string.late_entry_corrected, listOf(IndianFormat.format(result.potCorrection.abs()))))
+        }
         if (saveAsTemplate) {
             repo.addTemplate(
                 QuickTemplateEntity(
@@ -186,7 +204,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     fun duplicateExpense(e: ExpenseEntity, toToday: Boolean) = viewModelScope.launch {
         val copy = e.copy(id = 0, date = if (toToday) c.clock.today() else e.date, createdAt = c.clock.millis())
-        val (id, _) = repo.saveExpense(copy)
+        val id = repo.saveExpense(copy).id
         val saved = repo.expense(id)
         say(UiMessage(R.string.expense_added_again, actionLabel = R.string.undo, action = { saved?.let { repo.deleteExpense(it) } }))
     }
@@ -207,7 +225,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     fun setSalary(amount: Money, applyFrom: ApplyFrom) = viewModelScope.launch {
         repo.setSalary(amount, applyFrom)
-        say(UiMessage(if (applyFrom == ApplyFrom.THIS_PERIOD) R.string.saved_this_month else R.string.saved_next_month))
+        say(UiMessage(savedMessage(applyFrom)))
     }
 
     fun addExtraIncome(amount: Money, date: LocalDate, note: String) = viewModelScope.launch {
@@ -224,12 +242,12 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     fun addFixed(input: FixedInput, applyFrom: ApplyFrom) = viewModelScope.launch {
         repo.addFixedExpense(input, applyFrom)
-        say(UiMessage(if (applyFrom == ApplyFrom.THIS_PERIOD) R.string.saved_this_month else R.string.saved_next_month))
+        say(UiMessage(savedMessage(applyFrom)))
     }
 
     fun editFixed(id: Long, input: FixedInput, applyFrom: ApplyFrom) = viewModelScope.launch {
         repo.editFixedExpense(id, input, applyFrom)
-        say(UiMessage(if (applyFrom == ApplyFrom.THIS_PERIOD) R.string.saved_this_month else R.string.saved_next_month))
+        say(UiMessage(savedMessage(applyFrom)))
     }
 
     fun deleteFixed(item: FixedItem, applyFrom: ApplyFrom) = viewModelScope.launch {
@@ -238,6 +256,17 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         say(UiMessage(R.string.fixed_removed, listOf(item.latest.name), R.string.undo, action = {
             repo.editFixedExpense(item.id, last, applyFrom)
         }))
+    }
+
+    // ---------- Salary came on a different day ----------
+
+    fun startNextMonthNow() = viewModelScope.launch {
+        val p = repo.startNextMonthNow()
+        if (p != null) say(UiMessage(R.string.new_month_started, listOf(p.start.toString(), p.end.toString())))
+    }
+
+    fun extendThisMonth(newEnd: LocalDate) = viewModelScope.launch {
+        if (repo.extendThisMonth(newEnd)) say(UiMessage(R.string.month_extended, listOf(newEnd.toString())))
     }
 
     fun setFixedPaid(row: PeriodFixedExpenseEntity, paid: Boolean) = viewModelScope.launch { repo.setFixedPaid(row, paid) }
@@ -251,7 +280,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     fun editCategory(id: Long, input: CategoryInput, applyFrom: ApplyFrom) = viewModelScope.launch {
         repo.editCategory(id, input, applyFrom)
-        say(UiMessage(if (applyFrom == ApplyFrom.THIS_PERIOD) R.string.saved_this_month else R.string.saved_next_month))
+        say(UiMessage(savedMessage(applyFrom)))
     }
 
     fun archiveCategory(cat: CategoryEntity) = viewModelScope.launch {
@@ -316,6 +345,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         say(UiMessage(R.string.start_day_saved))
     }
     fun setUnspentMode(mode: UnspentMode) = viewModelScope.launch { c.settings.setUnspentMode(mode) }
+    fun setCoverOverspending(on: Boolean) = viewModelScope.launch { c.settings.setCoverOverspending(on) }
     fun setHideAmounts(hide: Boolean) = viewModelScope.launch { c.settings.setHideAmounts(hide) }
 
     // ---------- Backup, restore & storage ----------

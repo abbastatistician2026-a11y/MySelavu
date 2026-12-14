@@ -108,4 +108,23 @@ object PeriodCalendar {
         if (boundary.isBefore(earliest)) boundary = boundary.plusMonths(1)
         return BudgetPeriod(start, boundary.minusDays(1))
     }
+
+    /** How far a month may be made longer when the salary is late. */
+    const val MAX_EXTEND_DAYS = 31L
+
+    /**
+     * Salary came early: the current month ends yesterday so a new budget month can start [today].
+     * Null when that isn't possible (the month started today or hasn't started).
+     */
+    fun endEarly(current: BudgetPeriod, today: LocalDate): BudgetPeriod? {
+        val newEnd = today.minusDays(1)
+        if (newEnd.isBefore(current.start) || !newEnd.isBefore(current.end)) return null
+        return BudgetPeriod(current.start, newEnd)
+    }
+
+    /** Salary is late: make the current month run until [newEnd] (at most [MAX_EXTEND_DAYS] longer). */
+    fun extend(current: BudgetPeriod, newEnd: LocalDate): BudgetPeriod? {
+        if (!newEnd.isAfter(current.end) || newEnd.isAfter(current.end.plusDays(MAX_EXTEND_DAYS))) return null
+        return BudgetPeriod(current.start, newEnd)
+    }
 }

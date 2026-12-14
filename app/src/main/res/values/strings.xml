@@ -355,4 +355,28 @@
     <string name="keep_n_years">%1$d years</string>
     <string name="delete_everything">Delete all data and start again</string>
     <string name="delete_everything_confirm">This deletes everything in the app and starts setup again. Save a backup first if you may need it.</string>
+
+    <!-- Real-life exceptions -->
+    <string name="apply_only_this_month">Only this month</string>
+    <string name="skip_only_this_month">Skip only this month</string>
+    <string name="saved_only_this_month">Saved for this month only. Next month goes back to normal.</string>
+    <string name="skipped_this_month">Skipped this month, back next month</string>
+    <string name="salary_timing_title">Salary came on a different day?</string>
+    <string name="salary_timing_text">This budget month: %1$s – %2$s.</string>
+    <string name="salary_came_early">Salary came early: start next month today</string>
+    <string name="salary_is_late">Salary is late: make this month longer</string>
+    <string name="salary_early_confirm">This month will end on %1$s. A new month with your new salary starts today (%2$s) and runs until %3$s, so the next month is not counted twice. Leftover or overspent money is handled as usual.</string>
+    <string name="start_new_month">Start new month</string>
+    <string name="salary_late_pick">Until which day should this month run? (When your salary is expected)</string>
+    <string name="new_month_started">New month started: %1$s to %2$s</string>
+    <string name="month_extended">This month now runs until %1$s</string>
+    <string name="overspending_title">Overspending</string>
+    <string name="cover_overspending">Cover overspending automatically</string>
+    <string name="cover_overspending_hint">At month end, money spent over a category\'s limit is taken from your Savings categories first, then your Savings pot, and anything still missing comes out of the same category next month.</string>
+    <string name="carry_in_negative">%1$s less this month (covering last month\'s overspending)</string>
+    <string name="carry_in_positive">Includes %1$s left over from last month</string>
+    <string name="refund_toggle">Refund / cashback</string>
+    <string name="refund_hint">This amount is given back to the category, reducing what you spent.</string>
+    <string name="refund_label">Refund</string>
+    <string name="late_entry_corrected">That month was already finished, so your Savings pot was corrected by %1$s.</string>
 </resources>

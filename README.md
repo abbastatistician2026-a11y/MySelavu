@@ -66,6 +66,24 @@ You're asked **"From this month or from next month?"**. Past months never change
 your Savings pot), **Carry forward** (each category keeps its leftover), or **Start fresh**. If your salary comes
 on the 28th, set the month start day to 28. If you don't open the app for a while, missed months are filled in correctly.
 
+## Real-life situations (how the app handles them)
+
+| Situation | What to do / what happens |
+|---|---|
+| **Salary came early** (e.g. on 21 Nov instead of 1 Dec) | *Menu → Salary & income → Salary came early: start next month today.* November ends on 20 Nov, a new month with the new salary runs 21 Nov – 31 Dec, and December is **not** counted twice. |
+| **Salary is late** | *Salary & income → Salary is late: make this month longer.* Pick the day you expect it; the month stretches (up to 31 extra days). |
+| **Overspent a category** | At month end the extra is covered automatically: **1)** from your Savings categories, **2)** from the Savings pot, **3)** anything still missing is taken from the **same category next month** (its card says "₹X less this month"). You can turn this off in Settings. |
+| **Lower salary for one month** (unpaid leave, partial pay) | Change salary → **Only this month.** Next month goes back to normal. |
+| **Bonus, arrears, gift** | *Salary & income → Extra income* (counts only in that month). |
+| **Skip a bill this month** (rent waived) | Fixed expenses → the bill → Remove → **Skip only this month.** |
+| **Refund or cashback** | Add expense → tick **Refund / cashback**: it reduces that category's spending. |
+| **Forgot to log an expense, and the month is over** | Add it with its real date. Because that month's leftover was already moved, the **Savings pot is corrected** automatically (and corrected back if you delete it). |
+| **Didn't open the app for months** | Every missed month is filled in, in order, with the same rules. |
+| **Salary day changes for good** | Settings → month starts on day N. The switch happens at the end of the current month without a tiny "3-day month". |
+| **Cash withdrawal from an ATM** | Not an expense. Log the things you buy with the cash, choosing *Cash* as payment type. |
+| **Over-planned** (categories add up to more than salary) | "Unplanned money" turns red with a warning; lower a category. |
+| **New phone / reinstall** | Restore your backup file (see below). |
+
 ## Your data: size, backups and clearing history
 
 - **Size:** about 160 bytes per expense, so even 10 expenses a day for 10 years is roughly 6 MB.
@@ -92,6 +110,9 @@ The release signing key and its passwords live only in GitHub Secrets (`KEYSTORE
    and the `.aab` (for the Play Store).
 
 ## Publishing on the Google Play Store (optional)
+
+See the full guide, including how you can earn money without collecting data: [docs/PLAY-STORE-AND-EARNING.md](docs/PLAY-STORE-AND-EARNING.md).
+Short version:
 
 The app can be free on Play, but Google charges a **one-time US$25** developer registration fee.
 

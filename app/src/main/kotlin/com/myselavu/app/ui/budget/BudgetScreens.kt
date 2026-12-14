@@ -106,8 +106,14 @@ fun SalaryScreen(
     onSetSalary: (Money, ApplyFrom) -> Unit,
     onAddExtra: (Money, LocalDate, String) -> Unit,
     onDeleteExtra: (ExtraIncomeEntity) -> Unit,
+    period: com.myselavu.core.period.BudgetPeriod? = null,
+    startDay: Int = 1,
+    onStartNextMonthNow: () -> Unit = {},
+    onExtendMonth: (LocalDate) -> Unit = {},
 ) {
     var editSalary by remember { mutableStateOf(false) }
+    var confirmEarly by remember { mutableStateOf(false) }
+    var pickLateEnd by remember { mutableStateOf(false) }
     var addExtra by remember { mutableStateOf(false) }
     ScreenScaffold(title = stringResource(R.string.salary_and_income), onMenu = onMenu, snackbar = snackbar) { padding ->
         LazyColumn(
@@ -127,6 +133,28 @@ fun SalaryScreen(
                         Text(stringResource(R.string.salary_repeats_hint), style = MaterialTheme.typography.bodyMedium)
                         Button(onClick = { editSalary = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Icon(AppIcons.Edit, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.change_salary))
+                        }
+                    }
+                }
+            }
+            if (period != null) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.salary_timing_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.salary_timing_text, formatDate(period.start), formatDate(period.end)),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            val canEndEarly = com.myselavu.core.period.PeriodCalendar.endEarly(period, today) != null
+                            OutlinedButton(onClick = { confirmEarly = true }, enabled = canEndEarly,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.salary_came_early))
+                            }
+                            OutlinedButton(onClick = { pickLateEnd = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.salary_is_late))
+                            }
                         }
                     }
                 }
@@ -165,6 +193,48 @@ fun SalaryScreen(
                     }
                 }
             }
+        }
+    }
+    if (confirmEarly && period != null) {
+        val ended = com.myselavu.core.period.PeriodCalendar.endEarly(period, today)
+        if (ended != null) {
+            val next = com.myselavu.core.period.PeriodCalendar.nextPeriod(ended, startDay)
+            AlertDialog(
+                onDismissRequest = { confirmEarly = false },
+                title = { Text(stringResource(R.string.salary_came_early)) },
+                text = {
+                    Text(stringResource(R.string.salary_early_confirm, formatDate(ended.end), formatDate(next.start), formatDate(next.end)))
+                },
+                confirmButton = {
+                    TextButton(onClick = { onStartNextMonthNow(); confirmEarly = false }) { Text(stringResource(R.string.start_new_month)) }
+                },
+                dismissButton = { TextButton(onClick = { confirmEarly = false }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
+    }
+    if (pickLateEnd && period != null) {
+        val state = androidx.compose.material3.rememberDatePickerState(
+            initialSelectedDateMillis = period.end.plusDays(5).toEpochDay() * 86_400_000L,
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val d = LocalDate.ofEpochDay(Math.floorDiv(utcTimeMillis, 86_400_000L))
+                    return com.myselavu.core.period.PeriodCalendar.extend(period, d) != null
+                }
+            },
+        )
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { pickLateEnd = false },
+            confirmButton = {
+                TextButton(enabled = state.selectedDateMillis != null, onClick = {
+                    state.selectedDateMillis?.let { onExtendMonth(LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L))) }
+                    pickLateEnd = false
+                }) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { pickLateEnd = false }) { Text(stringResource(R.string.cancel)) } },
+        ) {
+            Text(stringResource(R.string.salary_late_pick), Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.material3.DatePicker(state = state)
         }
     }
     if (editSalary) {
@@ -212,7 +282,7 @@ fun AmountThenApplyDialog(title: String, initial: Money, onDismiss: () -> Unit, 
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
         )
     } else {
-        ApplyFromDialog(onChoose = { onDone(parseMoneyOrZero(text), it) }, onDismiss = onDismiss)
+        ApplyFromDialog(onChoose = { onDone(parseMoneyOrZero(text), it) }, onDismiss = onDismiss, allowOnlyThisMonth = true)
     }
 }
 
@@ -259,6 +329,7 @@ fun FixedExpensesScreen(
                         Column(Modifier.weight(1f)) {
                             Text(item.latest.name, style = MaterialTheme.typography.titleMedium)
                             val note = when {
+                                item.skippedThisMonth -> stringResource(R.string.skipped_this_month)
                                 !item.latest.active -> stringResource(R.string.ends_after_this_month)
                                 item.inThisMonth == null -> stringResource(R.string.starts_next_month)
                                 item.inThisMonth.amountPaise != item.latest.amountPaise ->
@@ -339,6 +410,8 @@ private fun FixedDialog(
                 else onSave(FixedInput(name.trim(), parseMoneyOrZero(amount), due.toIntOrNull()), apply)
             },
             onDismiss = onDismiss,
+            allowOnlyThisMonth = item != null,
+            onlyThisMonthLabel = if (ask == "delete") R.string.skip_only_this_month else R.string.apply_only_this_month,
         )
     }
 }
@@ -462,7 +535,7 @@ private fun CategoryDialog(
     fun input() = CategoryInput(name.trim(), emoji, color, type, parseMoneyOrZero(amount))
 
     if (askApply) {
-        ApplyFromDialog(onChoose = { onSave(input(), it) }, onDismiss = onDismiss)
+        ApplyFromDialog(onChoose = { onSave(input(), it) }, onDismiss = onDismiss, allowOnlyThisMonth = true)
         return
     }
     AlertDialog(

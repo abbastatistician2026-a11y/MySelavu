@@ -107,7 +107,7 @@ class ExcelExporter(private val db: AppDatabase, private val repo: BudgetReposit
             listOf("Date", "Amount", "Type", "Note"),
             db.planningDao().allPotEntries().filter { it.date in lo..hi }.map {
                 listOf(Cell.Date(it.date), Cell.Amount(it.amountPaise),
-                    Cell.Text(if (it.kind.name == "MONTH_END") "Moved to savings at month end" else it.kind.name), Cell.Text(it.note))
+                    Cell.Text(potKindName(it.kind)), Cell.Text(it.note))
             },
         )
 
@@ -115,6 +115,16 @@ class ExcelExporter(private val db: AppDatabase, private val repo: BudgetReposit
     }
 
     companion object {
+        fun potKindName(k: com.myselavu.app.data.db.PotEntryKind): String = when (k) {
+            com.myselavu.app.data.db.PotEntryKind.MONTH_END -> "Moved to savings at month end"
+            com.myselavu.app.data.db.PotEntryKind.COVER_OVERSPEND -> "Used to cover overspending"
+            com.myselavu.app.data.db.PotEntryKind.LATE_ENTRY -> "Correction for a late expense"
+            com.myselavu.app.data.db.PotEntryKind.CARRIED_BALANCE -> "Balance from cleared history"
+            com.myselavu.app.data.db.PotEntryKind.MANUAL_ADD -> "Added"
+            com.myselavu.app.data.db.PotEntryKind.WITHDRAW -> "Taken out"
+            com.myselavu.app.data.db.PotEntryKind.TO_GOAL -> "Moved to a goal"
+        }
+
         fun methodName(m: com.myselavu.core.budget.PaymentMethod): String = when (m) {
             com.myselavu.core.budget.PaymentMethod.UPI -> "UPI"
             com.myselavu.core.budget.PaymentMethod.CASH -> "Cash"

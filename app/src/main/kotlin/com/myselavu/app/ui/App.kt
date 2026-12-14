@@ -248,6 +248,9 @@ private fun MainApp(vm: AppViewModel, language: String, changeLanguage: (String)
                     onSetSalary = { a, f -> vm.setSalary(a, f) },
                     onAddExtra = { a, d, n -> vm.addExtraIncome(a, d, n) },
                     onDeleteExtra = { vm.deleteExtraIncome(it) },
+                    period = dashboard?.period, startDay = s.budgetStartDay,
+                    onStartNextMonthNow = { vm.startNextMonthNow() },
+                    onExtendMonth = { vm.extendThisMonth(it) },
                 )
             }
             Dest.FIXED -> {
@@ -285,6 +288,7 @@ private fun MainApp(vm: AppViewModel, language: String, changeLanguage: (String)
                 settings = s, language = language, snackbar = snackbar, onMenu = openMenu,
                 onName = { vm.setProfileName(it) }, onLanguage = changeLanguage, onTheme = { vm.setTheme(it) },
                 onStartDay = { vm.setStartDay(it) }, onUnspentMode = { vm.setUnspentMode(it) },
+                onCoverOverspending = { vm.setCoverOverspending(it) },
                 onHideAmounts = { vm.setHideAmounts(it) },
                 onOpenDevTools = if (BuildConfig.DEBUG) ({ go(Dest.DEV) }) else null,
             )

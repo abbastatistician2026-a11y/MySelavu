@@ -164,7 +164,10 @@ class BudgetRepository(
             var guard = 0
             while (today.isAfter(current.period.end) && guard++ < 240) {
                 // Same engine as the unit tests (Rollover.close), fed with the real spending.
-                val result = Rollover.close(current, activityFor(current.period), s.unspentMode)
+                val result = Rollover.close(
+                    current, activityFor(current.period), s.unspentMode,
+                    potBalance = Money(planningDao.potTotal()), coverOverspending = s.coverOverspending,
+                )
                 val entity = periodDao.period(current.period.start) ?: break
                 periodDao.updatePeriod(
                     entity.copy(
@@ -178,6 +181,15 @@ class BudgetRepository(
                         SavingsPotEntryEntity(
                             date = current.period.end, amountPaise = result.savingsDeposit.paise,
                             kind = PotEntryKind.MONTH_END, periodStart = current.period.start, createdAt = now(),
+                        )
+                    )
+                }
+                if (result.potWithdrawal.isPositive) {
+                    planningDao.insertPotEntry(
+                        SavingsPotEntryEntity(
+                            date = current.period.end, amountPaise = -result.potWithdrawal.paise,
+                            kind = PotEntryKind.COVER_OVERSPEND, periodStart = current.period.start,
+                            note = "Covered overspending", createdAt = now(),
                         )
                     )
                 }
@@ -251,6 +263,30 @@ class BudgetRepository(
     suspend fun firstPeriodStart(): LocalDate? = periodDao.firstPeriodStartEpochDay()?.let(LocalDate::ofEpochDay)
 
     // ------------------------------------------------------------------
+    // Salary came on a different day
+    // ------------------------------------------------------------------
+
+    /**
+     * Salary came early: this month ends yesterday and a new budget month (with the salary) starts today.
+     * Returns the new month, or null if it can't be done (e.g. the month started today).
+     */
+    suspend fun startNextMonthNow(): BudgetPeriod? {
+        val current = currentPeriod() ?: return null
+        val ended = PeriodCalendar.endEarly(BudgetPeriod(current.startDate, current.endDate), clock.today()) ?: return null
+        periodDao.updatePeriod(current.copy(endDate = ended.end))
+        ensureUpToDate()
+        return currentPeriod()?.let { BudgetPeriod(it.startDate, it.endDate) }
+    }
+
+    /** Salary is late: this month runs until [newEnd]. */
+    suspend fun extendThisMonth(newEnd: LocalDate): Boolean {
+        val current = currentPeriod() ?: return false
+        val longer = PeriodCalendar.extend(BudgetPeriod(current.startDate, current.endDate), newEnd) ?: return false
+        periodDao.updatePeriod(current.copy(endDate = longer.end))
+        return true
+    }
+
+    // ------------------------------------------------------------------
     // Salary & extra income
     // ------------------------------------------------------------------
 
@@ -258,10 +294,12 @@ class BudgetRepository(
         val current = currentPeriod() ?: return
         val period = BudgetPeriod(current.startDate, current.endDate)
         db.withTransaction {
-            rulesDao.insertSalaryRule(
-                SalaryRuleEntity(effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period), amountPaise = amount.paise, createdAt = now())
-            )
-            if (applyFrom == ApplyFrom.THIS_PERIOD) periodDao.updatePeriod(current.copy(salaryPaise = amount.paise))
+            if (applyFrom != ApplyFrom.ONLY_THIS_PERIOD) {
+                rulesDao.insertSalaryRule(
+                    SalaryRuleEntity(effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period), amountPaise = amount.paise, createdAt = now())
+                )
+            }
+            if (applyFrom != ApplyFrom.NEXT_PERIOD) periodDao.updatePeriod(current.copy(salaryPaise = amount.paise))
         }
     }
 
@@ -280,7 +318,7 @@ class BudgetRepository(
         val period = BudgetPeriod(current.startDate, current.endDate)
         db.withTransaction {
             val id = insertFixed(input, EffectiveFrom.effectiveDateFor(applyFrom, period), 999)
-            if (applyFrom == ApplyFrom.THIS_PERIOD) {
+            if (applyFrom != ApplyFrom.NEXT_PERIOD) {
                 periodDao.upsertPeriodFixed(PeriodFixedExpenseEntity(current.startDate, id, input.name.trim(), input.amount.paise, input.dueDay))
             }
         }
@@ -290,13 +328,15 @@ class BudgetRepository(
         val current = currentPeriod() ?: return
         val period = BudgetPeriod(current.startDate, current.endDate)
         db.withTransaction {
-            rulesDao.insertFixedExpenseRule(
-                FixedExpenseRuleEntity(
-                    fixedExpenseId = id, effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period),
-                    name = input.name.trim(), amountPaise = input.amount.paise, dueDay = input.dueDay, createdAt = now(),
+            if (applyFrom != ApplyFrom.ONLY_THIS_PERIOD) {
+                rulesDao.insertFixedExpenseRule(
+                    FixedExpenseRuleEntity(
+                        fixedExpenseId = id, effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period),
+                        name = input.name.trim(), amountPaise = input.amount.paise, dueDay = input.dueDay, createdAt = now(),
+                    )
                 )
-            )
-            if (applyFrom == ApplyFrom.THIS_PERIOD) {
+            }
+            if (applyFrom != ApplyFrom.NEXT_PERIOD) {
                 val old = periodDao.periodFixed(current.startDate).firstOrNull { it.fixedExpenseId == id }
                 periodDao.upsertPeriodFixed(
                     PeriodFixedExpenseEntity(current.startDate, id, input.name.trim(), input.amount.paise, input.dueDay,
@@ -310,13 +350,16 @@ class BudgetRepository(
         val current = currentPeriod() ?: return
         val period = BudgetPeriod(current.startDate, current.endDate)
         db.withTransaction {
-            rulesDao.insertFixedExpenseRule(
-                FixedExpenseRuleEntity(
-                    fixedExpenseId = id, effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period),
-                    name = last.name, amountPaise = last.amount.paise, dueDay = last.dueDay, active = false, createdAt = now(),
+            // ONLY_THIS_PERIOD = "skip this month": the bill comes back next month.
+            if (applyFrom != ApplyFrom.ONLY_THIS_PERIOD) {
+                rulesDao.insertFixedExpenseRule(
+                    FixedExpenseRuleEntity(
+                        fixedExpenseId = id, effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period),
+                        name = last.name, amountPaise = last.amount.paise, dueDay = last.dueDay, active = false, createdAt = now(),
+                    )
                 )
-            )
-            if (applyFrom == ApplyFrom.THIS_PERIOD) periodDao.deletePeriodFixed(current.startDate, id)
+            }
+            if (applyFrom != ApplyFrom.NEXT_PERIOD) periodDao.deletePeriodFixed(current.startDate, id)
         }
     }
 
@@ -343,14 +386,16 @@ class BudgetRepository(
         db.withTransaction {
             // Name, emoji, colour and type change straight away.
             rulesDao.updateCategory(existing.copy(name = input.name.trim(), emoji = input.emoji, color = input.color, type = input.type))
-            rulesDao.insertCategoryRule(
-                CategoryRuleEntity(
-                    categoryId = id, effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period),
-                    allocationPaise = input.allocation.paise, createdAt = now(),
+            if (applyFrom != ApplyFrom.ONLY_THIS_PERIOD) {
+                rulesDao.insertCategoryRule(
+                    CategoryRuleEntity(
+                        categoryId = id, effectiveFrom = EffectiveFrom.effectiveDateFor(applyFrom, period),
+                        allocationPaise = input.allocation.paise, createdAt = now(),
+                    )
                 )
-            )
+            }
             val row = periodDao.periodCategories(current.startDate).firstOrNull { it.categoryId == id }
-            if (applyFrom == ApplyFrom.THIS_PERIOD) {
+            if (applyFrom != ApplyFrom.NEXT_PERIOD) {
                 periodDao.upsertPeriodCategory(
                     PeriodCategoryEntity(current.startDate, id, input.type, input.allocation.paise, row?.carryInPaise ?: 0)
                 )
@@ -422,22 +467,75 @@ class BudgetRepository(
     // Expenses & templates
     // ------------------------------------------------------------------
 
-    /** Saves an expense. Returns its id and whether it looks unusually large for the category. */
-    suspend fun saveExpense(expense: ExpenseEntity): Pair<Long, Boolean> {
-        val previous = expenseDao.recentAmountsInCategory(expense.categoryId, 50).map(::Money)
-        val id = if (expense.id == 0L) {
-            expenseDao.insert(expense.copy(createdAt = now(), updatedAt = now()))
-        } else {
-            expenseDao.update(expense.copy(updatedAt = now()))
-            expense.id
-        }
-        settings.setLastPaymentMethod(expense.method)
-        val unusual = expense.id == 0L && UnusualExpense.isUnusual(Money(expense.amountPaise), previous)
-        return id to unusual
+    /** The result of saving an expense. */
+    data class SaveResult(
+        val id: Long,
+        /** Much bigger than usual for this category. */
+        val unusual: Boolean,
+        /** For expenses in an already-finished month: how much the Savings pot was corrected (negative = taken out). */
+        val potCorrection: Money,
+    )
+
+    /**
+     * Money spent in an already-finished month was not there when that month's leftover was
+     * moved on, so the difference is corrected in the Savings pot. Returns the amount that
+     * counts against finished months for this expense (0 for the current month).
+     */
+    private suspend fun closedMonthAmount(e: ExpenseEntity?): Long {
+        if (e == null) return 0
+        val current = currentPeriod() ?: return 0
+        if (!e.date.isBefore(current.startDate)) return 0
+        val p = periodDao.periodContaining(e.date) ?: return 0
+        return if (p.closed) e.amountPaise else 0
     }
 
-    suspend fun deleteExpense(e: ExpenseEntity) = expenseDao.delete(e)
-    suspend fun restoreExpense(e: ExpenseEntity) { expenseDao.insert(e) }
+    private suspend fun correctPot(before: ExpenseEntity?, after: ExpenseEntity?): Money {
+        val delta = closedMonthAmount(after) - closedMonthAmount(before)
+        if (delta == 0L) return Money.ZERO
+        val date = (after ?: before)!!.date
+        planningDao.insertPotEntry(
+            SavingsPotEntryEntity(
+                date = clock.today(), amountPaise = -delta, kind = PotEntryKind.LATE_ENTRY,
+                note = "Correction for an expense on $date", createdAt = now(),
+            )
+        )
+        return Money(-delta)
+    }
+
+    /** Saves an expense (negative amount = refund/cashback). */
+    suspend fun saveExpense(expense: ExpenseEntity): SaveResult {
+        val previous = expenseDao.recentAmountsInCategory(expense.categoryId, 50).filter { it > 0 }.map(::Money)
+        val before = if (expense.id == 0L) null else expenseDao.byId(expense.id)
+        var id = expense.id
+        var correction = Money.ZERO
+        db.withTransaction {
+            id = if (expense.id == 0L) {
+                expenseDao.insert(expense.copy(createdAt = now(), updatedAt = now()))
+            } else {
+                expenseDao.update(expense.copy(updatedAt = now()))
+                expense.id
+            }
+            correction = correctPot(before, expense)
+        }
+        settings.setLastPaymentMethod(expense.method)
+        val unusual = expense.id == 0L && expense.amountPaise > 0 && UnusualExpense.isUnusual(Money(expense.amountPaise), previous)
+        return SaveResult(id, unusual, correction)
+    }
+
+    suspend fun deleteExpense(e: ExpenseEntity) {
+        db.withTransaction {
+            expenseDao.delete(e)
+            correctPot(e, null)
+        }
+    }
+
+    suspend fun restoreExpense(e: ExpenseEntity) {
+        db.withTransaction {
+            expenseDao.insert(e)
+            correctPot(null, e)
+        }
+    }
+
     suspend fun expense(id: Long): ExpenseEntity? = expenseDao.byId(id)
 
     suspend fun recentForSuggestions(): List<ExpenseEntity> = expenseDao.latestCreated(200)
@@ -452,7 +550,7 @@ class BudgetRepository(
                 amountPaise = t.amountPaise, categoryId = t.categoryId, subCategoryId = t.subCategoryId,
                 method = t.method, note = t.note.ifBlank { t.name }, date = clock.today(), createdAt = now(), templateId = t.id,
             )
-        ).first
+        ).id
     }
 
     // ------------------------------------------------------------------

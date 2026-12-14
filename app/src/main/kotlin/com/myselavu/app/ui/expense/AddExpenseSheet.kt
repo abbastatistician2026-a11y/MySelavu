@@ -120,7 +120,8 @@ fun AddExpenseContent(
         val byId = active.associateBy { it.id }
         (rankedIds.mapNotNull { byId[it] } + active.filter { it.id !in rankedIds }).distinctBy { it.id }
     }
-    var expression by rememberSaveable { mutableStateOf(existing?.let { Money(it.amountPaise).toInputText() } ?: "") }
+    var expression by rememberSaveable { mutableStateOf(existing?.let { Money(it.amountPaise).abs().toInputText() } ?: "") }
+    var isRefund by rememberSaveable { mutableStateOf((existing?.amountPaise ?: 0L) < 0L) }
     var categoryId by rememberSaveable { mutableStateOf(existing?.categoryId ?: presetCategoryId ?: ordered.firstOrNull()?.id) }
     LaunchedEffect(ordered) { if (categoryId == null) categoryId = ordered.firstOrNull()?.id }
     var method by rememberSaveable { mutableStateOf(existing?.method ?: lastMethod) }
@@ -202,6 +203,17 @@ fun AddExpenseContent(
             }
         }
 
+        FilterChip(
+            selected = isRefund,
+            onClick = { isRefund = !isRefund },
+            label = { Text("↩ " + stringResource(R.string.refund_toggle)) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        )
+        if (isRefund) {
+            Text(stringResource(R.string.refund_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
         Text(stringResource(R.string.paid_with), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             PaymentMethod.entries.forEach { m ->
@@ -253,7 +265,7 @@ fun AddExpenseContent(
                 view.tick()
                 val base = existing ?: ExpenseEntity(amountPaise = 0, categoryId = cat, date = today, createdAt = 0)
                 onSave(
-                    base.copy(amountPaise = amt.paise, categoryId = cat, method = method, note = note.trim(), date = LocalDate.ofEpochDay(dateEpoch)),
+                    base.copy(amountPaise = if (isRefund) -amt.paise else amt.paise, categoryId = cat, method = method, note = note.trim(), date = LocalDate.ofEpochDay(dateEpoch)),
                     asTemplate, note.trim(),
                 )
             },

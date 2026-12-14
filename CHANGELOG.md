@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0: Real-life situations
+
+- **Salary came early / is late**: start the next budget month today (no double-counting of the following month),
+  or make this month longer.
+- **Overspending is covered automatically** at month end: Savings categories → Savings pot → same category next month
+  (shown on the category card). Can be turned off in Settings.
+- **"Only this month"** for salary, fixed bills (including "skip this month") and category amounts.
+- **Refunds / cashback** reduce a category's spending.
+- **Late entries**: adding, changing or deleting an expense in an already-finished month corrects the Savings pot.
+
 ## 1.0.0: First full release
 
 - **Backup & storage** (menu): see how much space your data uses; save ONE backup file, optionally locked

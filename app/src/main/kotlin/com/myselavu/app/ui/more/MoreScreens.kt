@@ -267,6 +267,7 @@ fun SettingsScreen(
     onUnspentMode: (UnspentMode) -> Unit,
     onHideAmounts: (Boolean) -> Unit,
     onOpenDevTools: (() -> Unit)?,
+    onCoverOverspending: (Boolean) -> Unit = {},
 ) {
     var name by remember(settings.profileName) { mutableStateOf(settings.profileName) }
     ScreenScaffold(title = stringResource(R.string.settings), onMenu = onMenu, snackbar = snackbar) { padding ->
@@ -336,6 +337,17 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+            }
+
+            HorizontalDivider()
+            SectionTitle(stringResource(R.string.overspending_title))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.cover_overspending), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.cover_overspending_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = settings.coverOverspending, onCheckedChange = onCoverOverspending)
             }
 
             HorizontalDivider()

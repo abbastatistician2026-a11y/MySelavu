@@ -353,4 +353,28 @@
     <string name="keep_n_years">%1$d ஆண்டுகள்</string>
     <string name="delete_everything">எல்லாத் தரவையும் நீக்கி மீண்டும் தொடங்கு</string>
     <string name="delete_everything_confirm">இது பயன்பாட்டில் உள்ள அனைத்தையும் நீக்கி அமைவை மீண்டும் தொடங்கும். தேவைப்படலாம் என்றால் முதலில் காப்பு எடுக்கவும்.</string>
+
+    <!-- வாழ்க்கை விதிவிலக்குகள் -->
+    <string name="apply_only_this_month">இந்த மாதம் மட்டும்</string>
+    <string name="skip_only_this_month">இந்த மாதம் மட்டும் தவிர்</string>
+    <string name="saved_only_this_month">இந்த மாதத்துக்கு மட்டும் சேமிக்கப்பட்டது. அடுத்த மாதம் வழக்கம்போல்.</string>
+    <string name="skipped_this_month">இந்த மாதம் தவிர்க்கப்பட்டது, அடுத்த மாதம் மீண்டும் வரும்</string>
+    <string name="salary_timing_title">சம்பளம் வேறு நாளில் வந்ததா?</string>
+    <string name="salary_timing_text">இந்த பட்ஜெட் மாதம்: %1$s – %2$s.</string>
+    <string name="salary_came_early">சம்பளம் முன்கூட்டியே வந்தது: அடுத்த மாதத்தை இன்றே தொடங்கு</string>
+    <string name="salary_is_late">சம்பளம் தாமதம்: இந்த மாதத்தை நீட்டி</string>
+    <string name="salary_early_confirm">இந்த மாதம் %1$s அன்று முடியும். உங்கள் புதிய சம்பளத்துடன் புதிய மாதம் இன்று (%2$s) தொடங்கி %3$s வரை இருக்கும்; அடுத்த மாதம் இருமுறை கணக்கிடப்படாது. மீதம் அல்லது அதிக செலவு வழக்கம்போல் கையாளப்படும்.</string>
+    <string name="start_new_month">புதிய மாதம் தொடங்கு</string>
+    <string name="salary_late_pick">இந்த மாதம் எந்த நாள் வரை இருக்க வேண்டும்? (சம்பளம் எதிர்பார்க்கும் நாள்)</string>
+    <string name="new_month_started">புதிய மாதம் தொடங்கியது: %1$s முதல் %2$s வரை</string>
+    <string name="month_extended">இந்த மாதம் இப்போது %1$s வரை</string>
+    <string name="overspending_title">அதிக செலவு</string>
+    <string name="cover_overspending">அதிக செலவைத் தானாக ஈடுசெய்</string>
+    <string name="cover_overspending_hint">மாத இறுதியில், ஒரு பிரிவின் வரம்புக்கு மேல் செலவான பணம் முதலில் சேமிப்புப் பிரிவுகளிலிருந்து, பிறகு சேமிப்புப் பெட்டியிலிருந்து எடுக்கப்படும்; இன்னும் குறைந்தால் அடுத்த மாதம் அதே பிரிவிலிருந்து கழிக்கப்படும்.</string>
+    <string name="carry_in_negative">இந்த மாதம் %1$s குறைவு (கடந்த மாத அதிக செலவை ஈடுசெய்ய)</string>
+    <string name="carry_in_positive">கடந்த மாத மீதமான %1$s சேர்க்கப்பட்டுள்ளது</string>
+    <string name="refund_toggle">திருப்பிச் செலுத்தல் / கேஷ்பேக்</string>
+    <string name="refund_hint">இந்தத் தொகை பிரிவுக்குத் திரும்பக் கொடுக்கப்பட்டு, செலவைக் குறைக்கும்.</string>
+    <string name="refund_label">திருப்பிச் செலுத்தல்</string>
+    <string name="late_entry_corrected">அந்த மாதம் ஏற்கனவே முடிந்துவிட்டது, எனவே உங்கள் சேமிப்புப் பெட்டி %1$s திருத்தப்பட்டது.</string>
 </resources>
