@@ -1,5 +1,12 @@
 # Changelog
 
+## Not released yet
+
+- History filters in Tamil are no longer cut off.
+- History says "1 expense", not "1 expenses".
+- The welcome screen picture now shows on older phones (it could appear as an empty box).
+- Shorter Tamil line under "Money left".
+
 ## 1.0.0: First full release
 
 - **Backup & storage** (menu): see how much space your data uses; save ONE backup file, optionally locked

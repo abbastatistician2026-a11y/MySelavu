@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -280,7 +281,7 @@ private fun TotalsCard(state: HistoryState, byId: Map<Long, CategoryEntity>, hid
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.total_spent_in_range), style = MaterialTheme.typography.titleMedium)
             Text(state.total.display(hidden), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.n_expenses, state.count), style = MaterialTheme.typography.bodyMedium)
+            Text(pluralStringResource(R.plurals.n_expenses, state.count, state.count), style = MaterialTheme.typography.bodyMedium)
             if (state.byCategory.isNotEmpty() && state.total.isPositive) {
                 Spacer(Modifier.height(4.dp))
                 state.byCategory.take(8).forEach { (id, amount) ->

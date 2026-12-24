@@ -43,7 +43,7 @@
 
     <!-- முகப்பு -->
     <string name="money_left">மீதமுள்ள பணம்</string>
-    <string name="money_left_hint">நிலையான செலவுகள், செலவுகளுக்குப் பிறகு</string>
+    <string name="money_left_hint">பில்கள், செலவுகள் போக</string>
     <string name="unplanned_money">திட்டமிடாத பணம்</string>
     <string name="unplanned_money_hint">எந்தப் பிரிவுக்கும் ஒதுக்கப்படவில்லை</string>
     <string name="unplanned_negative_hint">இருப்பதை விட அதிகம் திட்டமிட்டுள்ளீர்கள். ஒரு பிரிவைக் குறைக்கவும்.</string>
@@ -133,10 +133,13 @@
     <string name="range_this_year">இந்த ஆண்டு</string>
     <string name="range_all">எல்லாக் காலமும்</string>
     <string name="range_choose">தேதிகளைத் தேர்வு செய்</string>
-    <string name="all_categories">எல்லாப் பிரிவுகளும்</string>
-    <string name="all_methods">எல்லா முறைகளும்</string>
+    <string name="all_categories">பிரிவுகள்</string>
+    <string name="all_methods">முறைகள்</string>
     <string name="total_spent_in_range">இந்தக் காலத்தில் மொத்தச் செலவு</string>
-    <string name="n_expenses">%1$d செலவுகள்</string>
+    <plurals name="n_expenses">
+        <item quantity="one">%1$d செலவு</item>
+        <item quantity="other">%1$d செலவுகள்</item>
+    </plurals>
     <string name="no_expenses_in_range">இந்தக் காலத்தில் செலவுகள் இல்லை.</string>
 
     <!-- சுருக்கங்கள் -->

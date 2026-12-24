@@ -138,7 +138,10 @@
     <string name="all_categories">All categories</string>
     <string name="all_methods">All payment types</string>
     <string name="total_spent_in_range">Total spent in this period</string>
-    <string name="n_expenses">%1$d expenses</string>
+    <plurals name="n_expenses">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
     <string name="no_expenses_in_range">No expenses in this period.</string>
 
     <!-- Summaries -->

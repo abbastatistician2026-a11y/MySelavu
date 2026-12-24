@@ -193,7 +193,7 @@ private fun StepTitle(title: String, subtitle: String) {
 
 @Composable
 private fun WelcomeStep(language: String, onLanguage: (String) -> Unit, name: String, onName: (String) -> Unit) {
-    Text("🪙", style = MaterialTheme.typography.displayLarge, modifier = Modifier.padding(top = 24.dp))
+    Text("💰", style = MaterialTheme.typography.displayLarge, modifier = Modifier.padding(top = 24.dp))
     StepTitle(stringResource(R.string.welcome_title), stringResource(R.string.welcome_text))
     Text(stringResource(R.string.choose_language), style = MaterialTheme.typography.titleMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
