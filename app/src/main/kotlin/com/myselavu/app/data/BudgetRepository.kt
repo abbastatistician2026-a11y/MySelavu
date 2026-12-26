@@ -23,6 +23,8 @@ import com.myselavu.core.budget.CategoryRule
 import com.myselavu.core.budget.CategorySnapshot
 import com.myselavu.core.budget.CategoryTransfer
 import com.myselavu.core.budget.CategoryType
+import com.myselavu.core.budget.CloseResult
+import com.myselavu.core.budget.UnspentMode
 import com.myselavu.core.budget.FixedExpenseRule
 import com.myselavu.core.budget.FixedSnapshot
 import com.myselavu.core.budget.PeriodActivity
@@ -33,6 +35,7 @@ import com.myselavu.core.insight.UnusualExpense
 import com.myselavu.core.money.Money
 import com.myselavu.core.period.BudgetPeriod
 import com.myselavu.core.period.PeriodCalendar
+import com.myselavu.core.period.SalaryDay
 import com.myselavu.core.rules.ApplyFrom
 import com.myselavu.core.rules.Effective
 import com.myselavu.core.rules.EffectiveFrom
@@ -64,10 +67,11 @@ data class MonthSummary(
     /** Money moved to the Savings pot at month end (closed months only). */
     val movedToSavings: Money,
     val categories: List<CategoryMonth>,
+    val fromPot: Money = Money.ZERO,
 ) {
     val income: Money get() = salary + extraIncome
     /** Money left = income + carried in − fixed − spent (can be negative). */
-    val moneyLeft: Money get() = income + carriedIn - fixed - spent
+    val moneyLeft: Money get() = income + carriedIn + fromPot - fixed - spent
 }
 
 data class CategoryMonth(val categoryId: Long, val allocated: Money, val spent: Money)
@@ -163,28 +167,107 @@ class BudgetRepository(
             }
             var guard = 0
             while (today.isAfter(current.period.end) && guard++ < 240) {
-                // Same engine as the unit tests (Rollover.close), fed with the real spending.
-                val result = Rollover.close(current, activityFor(current.period), s.unspentMode)
                 val entity = periodDao.period(current.period.start) ?: break
-                periodDao.updatePeriod(
-                    entity.copy(
-                        closed = true, closedAt = now(), closeMode = s.unspentMode,
-                        moneyLeftAtClosePaise = result.moneyLeft.paise,
-                        savingsDepositPaise = result.savingsDeposit.paise,
-                    )
-                )
-                if (result.savingsDeposit.isPositive) {
-                    planningDao.insertPotEntry(
-                        SavingsPotEntryEntity(
-                            date = current.period.end, amountPaise = result.savingsDeposit.paise,
-                            kind = PotEntryKind.MONTH_END, periodStart = current.period.start, createdAt = now(),
-                        )
-                    )
-                }
+                val result = closePeriod(current, entity, s.unspentMode)
                 val next = Snapshotter.snapshot(PeriodCalendar.nextPeriod(current.period, s.budgetStartDay), rules, result.carryToNext)
                 writeSnapshot(next)
                 current = next
             }
+        }
+    }
+
+    /** Same engine as the unit tests (Rollover.close), fed with the real spending. */
+    private suspend fun closePeriod(snapshot: PeriodSnapshot, entity: BudgetPeriodEntity, mode: UnspentMode): CloseResult {
+        val result = Rollover.close(snapshot, activityFor(snapshot.period), mode)
+        periodDao.updatePeriod(
+            entity.copy(
+                endDate = snapshot.period.end, closed = true, closedAt = now(), closeMode = mode,
+                moneyLeftAtClosePaise = result.moneyLeft.paise, savingsDepositPaise = result.savingsDeposit.paise,
+            )
+        )
+        if (result.savingsDeposit.isPositive) {
+            planningDao.insertPotEntry(
+                SavingsPotEntryEntity(
+                    date = snapshot.period.end, amountPaise = result.savingsDeposit.paise,
+                    kind = PotEntryKind.MONTH_END, periodStart = snapshot.period.start, createdAt = now(),
+                )
+            )
+        }
+        return result
+    }
+
+    // ------------------------------------------------------------------
+    // Salary day and the Savings pot
+    // ------------------------------------------------------------------
+
+    /** "Salary credited": starts the budget month today with [salary]. */
+    suspend fun salaryCredited(salary: Money): SalaryDay.Action? {
+        ensureUpToDate()
+        return catchUpLock.withLock {
+            val current = currentPeriod() ?: return@withLock null
+            val today = clock.today()
+            val period = BudgetPeriod(current.startDate, current.endDate)
+            val previous = periodDao.allPeriods().filter { it.startDate.isBefore(current.startDate) }.maxByOrNull { it.startDate }
+            val action = SalaryDay.decide(today, period, previous != null)
+            if (action == SalaryDay.Action.ALREADY_STARTED || action == SalaryDay.Action.TOO_SOON) {
+                setSalary(salary, ApplyFrom.THIS_PERIOD)
+                return@withLock action
+            }
+            val mode = settings.current().unspentMode
+            val fresh = SalaryDay.periodFrom(today)
+            db.withTransaction {
+                if (action == SalaryDay.Action.CLOSE_AND_START) {
+                    // Rules are read as for the month that would have come next, then moved to today.
+                    val rules = loadRules()
+                    val upcoming = Snapshotter.snapshot(PeriodCalendar.nextPeriod(period, settings.current().budgetStartDay), rules)
+                    rulesDao.pullSalaryRules(today, today)
+                    rulesDao.pullFixedRules(today, today)
+                    rulesDao.pullCategoryRules(today, today)
+                    val ending = loadSnapshot(current).copy(period = BudgetPeriod(current.startDate, today.minusDays(1)))
+                    val result = closePeriod(ending, current, mode)
+                    writeSnapshot(upcoming.copy(
+                        period = fresh, salary = salary,
+                        categories = upcoming.categories.map { it.copy(carryIn = result.carryToNext[it.categoryId] ?: Money.ZERO) },
+                    ))
+                } else {
+                    val last = previous!!
+                    val month = loadSnapshot(current)
+                    val bills = periodDao.periodFixed(current.startDate)
+                    val moves = periodDao.transfers(current.startDate)
+                    periodDao.deleteTransfersOf(current.startDate)
+                    periodDao.deletePeriod(current.startDate)
+                    planningDao.deleteMonthEndPot(last.startDate)
+                    val ending = loadSnapshot(last).copy(period = BudgetPeriod(last.startDate, today.minusDays(1)))
+                    val result = closePeriod(ending, last, mode)
+                    writeSnapshot(month.copy(
+                        period = fresh, salary = salary,
+                        categories = month.categories.map { it.copy(carryIn = result.carryToNext[it.categoryId] ?: Money.ZERO) },
+                    ))
+                    bills.filter { it.paid }.forEach { periodDao.updatePeriodFixed(it.copy(periodStart = today)) }
+                    moves.forEach { periodDao.insertTransfer(it.copy(id = 0, periodStart = today)) }
+                }
+                rulesDao.insertSalaryRule(SalaryRuleEntity(effectiveFrom = today, amountPaise = salary.paise, createdAt = now()))
+            }
+            settings.setBudgetStartDay(SalaryDay.startDayFor(today))
+            action
+        }
+    }
+
+    /** Takes money from the Savings pot into a category, or into the month as a whole (toId = POT). */
+    suspend fun takeFromPot(toId: Long, amount: Money): Boolean {
+        val current = currentPeriod() ?: return false
+        if (!amount.isPositive) return false
+        return db.withTransaction {
+            if (amount.paise > planningDao.potTotal()) return@withTransaction false
+            planningDao.insertPotEntry(
+                SavingsPotEntryEntity(date = clock.today(), amountPaise = -amount.paise, kind = PotEntryKind.WITHDRAW,
+                    periodStart = current.startDate, createdAt = now())
+            )
+            periodDao.insertTransfer(
+                CategoryTransferEntity(periodStart = current.startDate, fromCategoryId = CategoryTransfer.POT,
+                    toCategoryId = toId, amountPaise = amount.paise, createdAt = now())
+            )
+            true
         }
     }
 
@@ -472,6 +555,7 @@ class BudgetRepository(
                 fixed = snap.totalFixed,
                 allocated = snap.totalAllocated,
                 carriedIn = snap.totalCarryIn,
+                fromPot = activity.fromPot,
                 spent = activity.totalSpent,
                 movedToSavings = Money(p.savingsDepositPaise ?: 0),
                 categories = (snap.categories.map { it.categoryId } + activity.spentByCategory.keys).distinct().map { id ->

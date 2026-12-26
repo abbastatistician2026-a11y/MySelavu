@@ -358,4 +358,20 @@
     <string name="keep_n_years">%1$d years</string>
     <string name="delete_everything">Delete all data and start again</string>
     <string name="delete_everything_confirm">This deletes everything in the app and starts setup again. Save a backup first if you may need it.</string>
+    <string name="salary_credited">Salary credited</string>
+    <string name="salary_credited_text">A new month starts today, %1$s. Money left from the last month is handled by your month-end rule.</string>
+    <string name="salary_amount">Salary received</string>
+    <string name="start_month">Start month</string>
+    <string name="salary_month_started">New month started</string>
+    <string name="salary_updated_only">Salary updated. This month has only just started.</string>
+    <string name="month_used_up">This month\'s money is used up</string>
+    <string name="pot_has">Your Savings pot has %1$s</string>
+    <string name="take_from_pot">Take from savings</string>
+    <string name="savings_pot_name">🐷 Savings pot</string>
+    <string name="cover_button">Cover %1$s</string>
+    <string name="cover_title">Take the money from</string>
+    <string name="amount_to_move">Amount</string>
+    <string name="more_than_there">That is more than it has</string>
+    <string name="nothing_to_cover_with">No category has money left and the Savings pot is empty.</string>
+    <string name="taken_from_pot">%1$s taken from savings</string>
 </resources>

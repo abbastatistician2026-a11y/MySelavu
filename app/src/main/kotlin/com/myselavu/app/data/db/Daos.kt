@@ -38,6 +38,14 @@ interface RulesDao {
     suspend fun allSalaryRules(): List<SalaryRuleEntity>
 
     // Fixed expenses
+    // A month that starts early: changes saved "from next month" must start with it.
+    @Query("UPDATE salary_rule SET effectiveFrom = :to WHERE effectiveFrom > :today")
+    suspend fun pullSalaryRules(today: LocalDate, to: LocalDate)
+    @Query("UPDATE fixed_expense_rule SET effectiveFrom = :to WHERE effectiveFrom > :today")
+    suspend fun pullFixedRules(today: LocalDate, to: LocalDate)
+    @Query("UPDATE category_rule SET effectiveFrom = :to WHERE effectiveFrom > :today")
+    suspend fun pullCategoryRules(today: LocalDate, to: LocalDate)
+
     @Insert suspend fun insertFixedExpense(fixed: FixedExpenseEntity): Long
     @Query("SELECT * FROM fixed_expense_rule ORDER BY fixedExpenseId, effectiveFrom, id")
     fun observeFixedExpenseRules(): Flow<List<FixedExpenseRuleEntity>>
@@ -71,6 +79,10 @@ interface RulesDao {
 interface PeriodDao {
     @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertPeriod(period: BudgetPeriodEntity)
     @Update suspend fun updatePeriod(period: BudgetPeriodEntity)
+    @Query("DELETE FROM budget_period WHERE startDate = :start")
+    suspend fun deletePeriod(start: LocalDate)
+    @Query("DELETE FROM category_transfer WHERE periodStart = :start")
+    suspend fun deleteTransfersOf(start: LocalDate)
     @Insert suspend fun insertPeriodFixed(rows: List<PeriodFixedExpenseEntity>)
     @Insert suspend fun insertPeriodCategories(rows: List<PeriodCategoryEntity>)
     @Update suspend fun updatePeriodFixed(row: PeriodFixedExpenseEntity)
@@ -233,6 +245,8 @@ interface PlanningDao {
     suspend fun potTotal(): Long
     @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM savings_pot_entry WHERE date < :before")
     suspend fun potSumBefore(before: LocalDate): Long
+    @Query("DELETE FROM savings_pot_entry WHERE periodStart = :start AND kind = 'MONTH_END'")
+    suspend fun deleteMonthEndPot(start: LocalDate)
     @Query("DELETE FROM savings_pot_entry WHERE date < :before")
     suspend fun deletePotBefore(before: LocalDate): Int
     @Query("SELECT * FROM savings_pot_entry ORDER BY date, id")

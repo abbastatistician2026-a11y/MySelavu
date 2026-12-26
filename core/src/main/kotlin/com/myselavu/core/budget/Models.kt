@@ -71,6 +71,14 @@ data class PeriodSnapshot(
 /** "Move ₹500 from Personal to Food" within one month. */
 data class CategoryTransfer(val fromCategoryId: Long, val toCategoryId: Long, val amount: Money) {
     init { require(amount.isPositive) { "Transfer amount must be positive" } }
+
+    companion object {
+        /**
+         * Not a category. As the source it means "taken from the Savings pot"; as the target it means
+         * the money goes to the month as a whole. Real categories have ids from 1.
+         */
+        const val POT = 0L
+    }
 }
 
 /** What actually happened in a period: spending, extra income and moves between categories. */
@@ -80,6 +88,11 @@ data class PeriodActivity(
     val transfers: List<CategoryTransfer> = emptyList(),
 ) {
     val totalSpent: Money get() = Money(spentByCategory.values.sumOf { it.paise })
+    /** Money taken out of the Savings pot for this month. */
+    val fromPot: Money get() = Money(transfers.filter { it.fromCategoryId == CategoryTransfer.POT }.sumOf { it.amount.paise })
+    /** The part of [fromPot] that was not put into a particular category. */
+    val fromPotUnassigned: Money
+        get() = Money(transfers.filter { it.fromCategoryId == CategoryTransfer.POT && it.toCategoryId == CategoryTransfer.POT }.sumOf { it.amount.paise })
     fun spent(categoryId: Long): Money = spentByCategory[categoryId] ?: Money.ZERO
 
     companion object { val EMPTY = PeriodActivity() }

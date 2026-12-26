@@ -35,10 +35,10 @@ data class PeriodSummary(
     val totalSpent: Money get() = activity.totalSpent
 
     /** "Money left" = salary + extra income (+ money carried in) − fixed expenses − actual spending. */
-    val moneyLeft: Money get() = salary + extraIncome + carriedIn - totalFixed - totalSpent
+    val moneyLeft: Money get() = salary + extraIncome + carriedIn + activity.fromPot - totalFixed - totalSpent
 
     /** "Unplanned money" = salary + extra income − fixed expenses − total category allocations. */
-    val unplannedMoney: Money get() = salary + extraIncome - totalFixed - totalAllocated
+    val unplannedMoney: Money get() = salary + extraIncome + activity.fromPotUnassigned - totalFixed - totalAllocated
 
     val spendingCategories: List<CategoryStatus> get() = categories.filter { it.type == CategoryType.SPENDING }
 

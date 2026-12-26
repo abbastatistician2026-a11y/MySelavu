@@ -34,6 +34,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.myselavu.core.budget.CategoryTransfer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -80,6 +85,8 @@ data class DashboardActions(
     val onOpenSalary: () -> Unit = {},
     val onBackupNow: () -> Unit = {},
     val onBackupLater: () -> Unit = {},
+    val onSalaryCredited: (Money) -> Unit = {},
+    val onCover: (fromId: Long, toId: Long, amount: Money) -> Unit = { _, _, _ -> },
 )
 
 @Composable
@@ -89,7 +96,20 @@ fun DashboardScreen(
     snackbar: SnackbarHostState,
     actions: DashboardActions,
     showBackupReminder: Boolean = false,
+    potBalance: Money = Money.ZERO,
 ) {
+    var askSalary by remember { mutableStateOf(false) }
+    // The category to cover; CategoryTransfer.POT means the month as a whole.
+    var covering by remember { mutableStateOf<Long?>(null) }
+    if (state != null && askSalary) {
+        SalaryCreditedDialog(state, onDismiss = { askSalary = false }) { askSalary = false; actions.onSalaryCredited(it) }
+    }
+    val target = covering
+    if (state != null && target != null) {
+        CoverDialog(state, target, potBalance, onDismiss = { covering = null }) { from, amount ->
+            covering = null; actions.onCover(from, target, amount)
+        }
+    }
     ScreenScaffold(
         title = stringResource(R.string.app_name),
         onMenu = actions.onMenu,
@@ -150,6 +170,10 @@ fun DashboardScreen(
                 }
             }
             item { SafeToSpendCard(state, hidden) }
+            item { SalaryButton { askSalary = true } }
+            if (state.moneyLeft.paise <= 0 && state.totalSpent.isPositive && potBalance.isPositive) {
+                item { MonthUsedUpCard(potBalance, hidden) { covering = CategoryTransfer.POT } }
+            }
             if (showBackupReminder) {
                 item { BackupReminderCard(actions.onBackupNow, actions.onBackupLater) }
             }
@@ -181,7 +205,8 @@ fun DashboardScreen(
                 item { EmptyState(stringResource(R.string.no_categories_yet), emoji = "🗂️") }
             }
             items(state.cards, key = { it.category.id }) { card ->
-                CategoryCardView(card, hidden, onClick = { actions.onAddExpense(card.category.id) })
+                CategoryCardView(card, hidden, onClick = { actions.onAddExpense(card.category.id) },
+                    onCover = if (card.remaining.isNegative) ({ covering = card.category.id }) else null)
             }
             if (state.bills.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.bills_this_month)) }
@@ -263,7 +288,7 @@ private fun SafeToSpendCard(state: DashboardState, hidden: Boolean) {
 }
 
 @Composable
-fun CategoryCardView(card: CategoryCard, hidden: Boolean, onClick: () -> Unit) {
+fun CategoryCardView(card: CategoryCard, hidden: Boolean, onClick: () -> Unit, onCover: (() -> Unit)? = null) {
     val barColor = card.warning?.let { levelStyle(it.level).color } ?: MaterialTheme.colorScheme.primary
     val progress = if (card.available.paise <= 0) (if (card.spent.isPositive) 1f else 0f)
     else (card.spent.paise.toFloat() / card.available.paise).coerceIn(0f, 1f)
@@ -305,6 +330,11 @@ fun CategoryCardView(card: CategoryCard, hidden: Boolean, onClick: () -> Unit) {
                 if (card.usesLearnedPattern) {
                     Text(stringResource(R.string.uses_your_pattern), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (onCover != null) {
+                androidx.compose.material3.OutlinedButton(onClick = onCover, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cover_button, Money(-card.remaining.paise).display(hidden)))
                 }
             }
         }

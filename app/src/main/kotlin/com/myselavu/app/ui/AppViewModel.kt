@@ -25,11 +25,13 @@ import com.myselavu.app.data.settings.AppSettings
 import com.myselavu.app.data.settings.ThemeMode
 import com.myselavu.app.ui.home.DashboardState
 import com.myselavu.app.ui.home.buildDashboard
+import com.myselavu.core.budget.CategoryTransfer
 import com.myselavu.core.budget.CategoryType
 import com.myselavu.core.budget.UnspentMode
 import com.myselavu.core.insight.CategorySuggestions
 import com.myselavu.core.money.IndianFormat
 import com.myselavu.core.money.Money
+import com.myselavu.core.period.SalaryDay
 import com.myselavu.core.plan.PlanSuggestion
 import com.myselavu.core.rules.ApplyFrom
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.OutputStream
@@ -266,6 +269,27 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         val from = categories.value.firstOrNull { it.id == fromId }?.name ?: ""
         val to = categories.value.firstOrNull { it.id == toId }?.name ?: ""
         say(UiMessage(R.string.money_moved, listOf(IndianFormat.format(amount), from, to)))
+    }
+
+    /** Live Savings pot total for the home screen. */
+    val potBalance: StateFlow<Money> = db.planningDao().observePotTotal().map(::Money)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Money.ZERO)
+
+    fun salaryCredited(amount: Money) = viewModelScope.launch {
+        when (repo.salaryCredited(amount)) {
+            SalaryDay.Action.CLOSE_AND_START, SalaryDay.Action.MOVE_START -> say(UiMessage(R.string.salary_month_started))
+            null -> Unit
+            else -> say(UiMessage(R.string.salary_updated_only))
+        }
+    }
+
+    /** Covers an overspent category (or the month) from another category or the Savings pot. */
+    fun cover(fromId: Long, toId: Long, amount: Money) = viewModelScope.launch {
+        if (fromId != CategoryTransfer.POT) {
+            moveMoney(fromId, toId, amount)
+        } else if (repo.takeFromPot(toId, amount)) {
+            say(UiMessage(R.string.taken_from_pot, listOf(IndianFormat.format(amount))))
+        }
     }
 
     // ---------- Summaries & plan ----------

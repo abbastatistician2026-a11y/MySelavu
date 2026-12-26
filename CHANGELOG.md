@@ -2,6 +2,9 @@
 
 ## Not released yet
 
+- **Salary credited** button: start the month on the day your salary arrives, early or late.
+- **Cover** an overspent category from another category or the Savings pot.
+- When the month's money is used up, take money from the Savings pot.
 - History filters in Tamil are no longer cut off.
 - History says "1 expense", not "1 expenses".
 - The welcome screen picture now shows on older phones (it could appear as an empty box).

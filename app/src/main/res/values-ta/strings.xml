@@ -356,4 +356,20 @@
     <string name="keep_n_years">%1$d ஆண்டுகள்</string>
     <string name="delete_everything">எல்லாத் தரவையும் நீக்கி மீண்டும் தொடங்கு</string>
     <string name="delete_everything_confirm">இது பயன்பாட்டில் உள்ள அனைத்தையும் நீக்கி அமைவை மீண்டும் தொடங்கும். தேவைப்படலாம் என்றால் முதலில் காப்பு எடுக்கவும்.</string>
+    <string name="salary_credited">சம்பளம் வந்தது</string>
+    <string name="salary_credited_text">இன்று, %1$s, புதிய மாதம் தொடங்கும். கடந்த மாதத்தின் மீதிப் பணம் உங்கள் மாத இறுதி விதிப்படி கையாளப்படும்.</string>
+    <string name="salary_amount">பெற்ற சம்பளம்</string>
+    <string name="start_month">மாதத்தைத் தொடங்கு</string>
+    <string name="salary_month_started">புதிய மாதம் தொடங்கியது</string>
+    <string name="salary_updated_only">சம்பளம் புதுப்பிக்கப்பட்டது. இந்த மாதம் இப்போதுதான் தொடங்கியது.</string>
+    <string name="month_used_up">இந்த மாதப் பணம் தீர்ந்துவிட்டது</string>
+    <string name="pot_has">உங்கள் சேமிப்புப் பெட்டியில் %1$s உள்ளது</string>
+    <string name="take_from_pot">சேமிப்பிலிருந்து எடு</string>
+    <string name="savings_pot_name">🐷 சேமிப்புப் பெட்டி</string>
+    <string name="cover_button">%1$s ஐ ஈடுசெய்</string>
+    <string name="cover_title">எதிலிருந்து பணம் எடுப்பது?</string>
+    <string name="amount_to_move">தொகை</string>
+    <string name="more_than_there">அதில் அவ்வளவு இல்லை</string>
+    <string name="nothing_to_cover_with">எந்த வகையிலும் பணம் மீதி இல்லை; சேமிப்புப் பெட்டியும் காலியாக உள்ளது.</string>
+    <string name="taken_from_pot">சேமிப்பிலிருந்து %1$s எடுக்கப்பட்டது</string>
 </resources>

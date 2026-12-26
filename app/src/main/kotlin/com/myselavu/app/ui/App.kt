@@ -199,6 +199,7 @@ private fun MainApp(vm: AppViewModel, language: String, changeLanguage: (String)
     ) {
         when (current) {
             Dest.HOME -> DashboardScreen(
+                potBalance = vm.potBalance.collectAsStateWithLifecycle().value,
                 state = dashboard, templates = templates, snackbar = snackbar,
                 actions = DashboardActions(
                     onMenu = openMenu,
@@ -211,6 +212,8 @@ private fun MainApp(vm: AppViewModel, language: String, changeLanguage: (String)
                     onSeeAll = { go(Dest.HISTORY) },
                     onOpenCategories = { go(Dest.CATEGORIES) },
                     onOpenSalary = { go(Dest.SALARY) },
+                    onSalaryCredited = { vm.salaryCredited(it) },
+                    onCover = { from, to, amount -> vm.cover(from, to, amount) },
                     onBackupNow = { go(Dest.BACKUP) },
                     onBackupLater = { vm.snoozeBackupReminder() },
                 ),
