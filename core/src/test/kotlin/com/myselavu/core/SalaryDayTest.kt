@@ -10,8 +10,8 @@ import com.myselavu.core.money.Money
 import com.myselavu.core.period.BudgetPeriod
 import com.myselavu.core.period.PeriodCalendar
 import com.myselavu.core.period.SalaryDay
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.time.LocalDate
 
 class SalaryDayTest {
