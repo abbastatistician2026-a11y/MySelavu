@@ -82,4 +82,16 @@ class SalaryDayRepositoryTest {
         assertEquals(40_000L, db.planningDao().potTotal())
         assertEquals(1, db.periodDao().transfers(date(11, 1)).size)
     }
+
+    @Test fun borrowingAddsToThisMonthAndTakesFromTheNext() = runBlocking {
+        seed()
+        val repo = BudgetRepository(db, settings, AppClock.fixed(date(11, 18)))
+        settings.setSetupDone(true)
+        assertTrue(repo.borrowFromNextSalary(Money(200_000), "borrowed", "payback"))
+        assertEquals(200_000L, db.rulesDao().extraIncomeTotal(date(11, 1), date(11, 30)))
+        assertEquals(-200_000L, db.rulesDao().extraIncomeTotal(date(12, 1), date(12, 31)))
+        val one = db.rulesDao().extraIncomeAt(AppClock.fixed(date(11, 18)).millis(), 200_000)!!
+        assertEquals(2, repo.deleteExtraIncome(one).size)
+        assertEquals(0L, db.rulesDao().extraIncomeTotal(date(11, 1), date(12, 31)))
+    }
 }

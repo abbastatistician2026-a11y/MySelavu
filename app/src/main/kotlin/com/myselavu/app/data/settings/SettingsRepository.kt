@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.myselavu.core.budget.GuideBase
 import com.myselavu.core.budget.PaymentMethod
 import com.myselavu.core.budget.UnspentMode
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,8 @@ data class AppSettings(
     val appLockEnabled: Boolean = false,
     val lockAfterSeconds: Int = 60,
     val hideAmounts: Boolean = false,
+    /** What the daily suggestion is based on. */
+    val guideBase: GuideBase = GuideBase.MONEY_LEFT,
     /** Last time a backup file was saved (epoch millis), 0 = never. */
     val lastBackupAt: Long = 0,
     /** Don't show the backup reminder before this time (epoch millis). */
@@ -61,6 +64,7 @@ class SettingsRepository(private val context: Context) {
         val appLock = booleanPreferencesKey("app_lock")
         val lockAfter = intPreferencesKey("lock_after_seconds")
         val hideAmounts = booleanPreferencesKey("hide_amounts")
+        val guideBase = stringPreferencesKey("guide_base")
         val timeTravel = longPreferencesKey("time_travel_days")
         val lastBackup = longPreferencesKey("last_backup_at")
         val backupSnooze = longPreferencesKey("backup_snoozed_until")
@@ -83,6 +87,7 @@ class SettingsRepository(private val context: Context) {
             appLockEnabled = p[Keys.appLock] ?: d.appLockEnabled,
             lockAfterSeconds = p[Keys.lockAfter] ?: d.lockAfterSeconds,
             hideAmounts = p[Keys.hideAmounts] ?: d.hideAmounts,
+            guideBase = p[Keys.guideBase]?.let { runCatching { GuideBase.valueOf(it) }.getOrNull() } ?: d.guideBase,
             timeTravelDays = p[Keys.timeTravel] ?: d.timeTravelDays,
             lastBackupAt = p[Keys.lastBackup] ?: d.lastBackupAt,
             backupReminderSnoozedUntil = p[Keys.backupSnooze] ?: d.backupReminderSnoozedUntil,
@@ -108,6 +113,7 @@ class SettingsRepository(private val context: Context) {
         it[Keys.appLock] = enabled
         it[Keys.lockAfter] = lockAfterSeconds
     }
+    suspend fun setGuideBase(base: GuideBase) = context.dataStore.edit { it[Keys.guideBase] = base.name }
     suspend fun setHideAmounts(hide: Boolean) = context.dataStore.edit { it[Keys.hideAmounts] = hide }
     suspend fun setLastBackupAt(millis: Long) = context.dataStore.edit { it[Keys.lastBackup] = millis }
     suspend fun snoozeBackupReminder(until: Long) = context.dataStore.edit { it[Keys.backupSnooze] = until }

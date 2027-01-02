@@ -21,6 +21,9 @@ interface RulesDao {
     // Extra income
     @Insert suspend fun insertExtraIncome(income: ExtraIncomeEntity): Long
     @Delete suspend fun deleteExtraIncome(income: ExtraIncomeEntity)
+    /** The other half of a "borrowed from next salary" pair. */
+    @Query("SELECT * FROM extra_income WHERE createdAt = :createdAt AND amountPaise = :amountPaise LIMIT 1")
+    suspend fun extraIncomeAt(createdAt: Long, amountPaise: Long): ExtraIncomeEntity?
     @Query("SELECT * FROM extra_income WHERE date BETWEEN :from AND :to ORDER BY date DESC, id DESC")
     fun observeExtraIncome(from: LocalDate, to: LocalDate): Flow<List<ExtraIncomeEntity>>
     @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM extra_income WHERE date BETWEEN :from AND :to")

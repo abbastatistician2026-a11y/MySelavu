@@ -202,6 +202,8 @@ private fun MainApp(vm: AppViewModel, language: String, changeLanguage: (String)
                 potBalance = vm.potBalance.collectAsStateWithLifecycle().value,
                 state = dashboard, templates = templates, snackbar = snackbar,
                 actions = DashboardActions(
+                    onBorrowSalary = { a, b, p -> vm.borrowNextSalary(a, b, p) },
+                    onGuideBase = { vm.setGuideBase(it) },
                     onMenu = openMenu,
                     onAddExpense = { sheet = SheetRequest(null, it) },
                     onEditExpense = { sheet = SheetRequest(it, null) },

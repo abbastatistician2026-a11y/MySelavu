@@ -3,6 +3,10 @@
 package com.myselavu.app.ui.home
 
 import androidx.compose.foundation.clickable
+import com.myselavu.core.budget.GuideBase
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -86,6 +90,8 @@ data class DashboardActions(
     val onBackupNow: () -> Unit = {},
     val onBackupLater: () -> Unit = {},
     val onSalaryCredited: (Money) -> Unit = {},
+    val onBorrowSalary: (Money, borrowedNote: String, paybackNote: String) -> Unit = { _, _, _ -> },
+    val onGuideBase: (GuideBase) -> Unit = {},
     val onCover: (fromId: Long, toId: Long, amount: Money) -> Unit = { _, _, _ -> },
 )
 
@@ -101,6 +107,18 @@ fun DashboardScreen(
     var askSalary by remember { mutableStateOf(false) }
     // The category to cover; CategoryTransfer.POT means the month as a whole.
     var covering by remember { mutableStateOf<Long?>(null) }
+    var borrowing by remember { mutableStateOf(false) }
+    // Categories, bills and plan figures stay out of the way until asked for.
+    var showPlan by rememberSaveable { mutableStateOf(false) }
+    val borrowedNote = stringResource(R.string.borrowed_note)
+    val paybackNote = stringResource(R.string.payback_note)
+    if (state != null && borrowing) {
+        BorrowDialog(state, potBalance, onDismiss = { borrowing = false }) { fromSavings, amount ->
+            borrowing = false
+            if (fromSavings) actions.onCover(CategoryTransfer.POT, CategoryTransfer.POT, amount)
+            else actions.onBorrowSalary(amount, borrowedNote, paybackNote)
+        }
+    }
     if (state != null && askSalary) {
         SalaryCreditedDialog(state, onDismiss = { askSalary = false }) { askSalary = false; actions.onSalaryCredited(it) }
     }
@@ -157,22 +175,17 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    StatusChip(state.overall.level)
                 }
             }
+            item { MoneyLeftCard(state, hidden, onClick = actions.onOpenSalary) }
+            item { SuggestionCard(state, potBalance, hidden, actions.onGuideBase) }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    BalanceCard(stringResource(R.string.money_left), state.moneyLeft, stringResource(R.string.money_left_hint),
-                        hidden, Modifier.weight(1f), onClick = actions.onOpenSalary)
-                    BalanceCard(stringResource(R.string.unplanned_money), state.unplanned, stringResource(R.string.unplanned_money_hint),
-                        hidden, Modifier.weight(1f), onClick = actions.onOpenCategories,
-                        negative = state.unplanned.isNegative)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.weight(1f)) { SalaryButton { askSalary = true } }
+                    OutlinedButton(onClick = { borrowing = true }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Text("🤝 " + stringResource(R.string.borrow))
+                    }
                 }
-            }
-            item { SafeToSpendCard(state, hidden) }
-            item { SalaryButton { askSalary = true } }
-            if (state.moneyLeft.paise <= 0 && state.totalSpent.isPositive && potBalance.isPositive) {
-                item { MonthUsedUpCard(potBalance, hidden) { covering = CategoryTransfer.POT } }
             }
             if (showBackupReminder) {
                 item { BackupReminderCard(actions.onBackupNow, actions.onBackupLater) }
@@ -197,25 +210,6 @@ fun DashboardScreen(
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle(stringResource(R.string.categories), Modifier.weight(1f))
-                    TextButton(onClick = actions.onOpenCategories) { Text(stringResource(R.string.edit)) }
-                }
-            }
-            if (state.cards.isEmpty()) {
-                item { EmptyState(stringResource(R.string.no_categories_yet), emoji = "🗂️") }
-            }
-            items(state.cards, key = { it.category.id }) { card ->
-                CategoryCardView(card, hidden, onClick = { actions.onAddExpense(card.category.id) },
-                    onCover = if (card.remaining.isNegative) ({ covering = card.category.id }) else null)
-            }
-            if (state.bills.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.bills_this_month)) }
-                items(state.bills, key = { "bill-" + it.row.fixedExpenseId }) { bill ->
-                    BillRowView(bill, hidden, onPaid = { actions.onBillPaid(bill.row, it) })
-                }
-            }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionTitle(stringResource(R.string.recent_expenses), Modifier.weight(1f))
                     TextButton(onClick = actions.onSeeAll) { Text(stringResource(R.string.see_all)) }
                 }
@@ -225,6 +219,39 @@ fun DashboardScreen(
             }
             items(state.recent, key = { "exp-" + it.id }) { e ->
                 ExpenseRow(e, state.categoriesById[e.categoryId], hidden, onClick = { actions.onEditExpense(e) })
+            }
+            item {
+                TextButton(onClick = { showPlan = !showPlan }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(if (showPlan) R.string.hide_plan else R.string.show_plan))
+                }
+            }
+            if (showPlan) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        BalanceCard(stringResource(R.string.unplanned_money), state.unplanned, stringResource(R.string.unplanned_money_hint),
+                            hidden, Modifier.weight(1f), onClick = actions.onOpenCategories, negative = state.unplanned.isNegative)
+                    }
+                }
+                item { SafeToSpendCard(state, hidden) }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle(stringResource(R.string.categories), Modifier.weight(1f))
+                        TextButton(onClick = actions.onOpenCategories) { Text(stringResource(R.string.edit)) }
+                    }
+                }
+                if (state.cards.isEmpty()) {
+                    item { EmptyState(stringResource(R.string.no_categories_yet), emoji = "🗂️") }
+                }
+                items(state.cards, key = { it.category.id }) { card ->
+                    CategoryCardView(card, hidden, onClick = { actions.onAddExpense(card.category.id) },
+                        onCover = if (card.remaining.isNegative) ({ covering = card.category.id }) else null)
+                }
+                if (state.bills.isNotEmpty()) {
+                    item { SectionTitle(stringResource(R.string.bills_this_month)) }
+                    items(state.bills, key = { "bill-" + it.row.fixedExpenseId }) { bill ->
+                        BillRowView(bill, hidden, onPaid = { actions.onBillPaid(bill.row, it) })
+                    }
+                }
             }
         }
     }

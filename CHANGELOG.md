@@ -2,6 +2,10 @@
 
 ## Not released yet
 
+- **Simpler home screen:** money left this month, a daily suggestion and your recent expenses. Categories and bills are behind one button.
+- **Suggestion** from money left, money left + savings, or income: you choose.
+- **Borrow** from next month's salary or from savings.
+- Categories are only a guide: spending is never blocked.
 - **Salary credited** button: start the month on the day your salary arrives, early or late.
 - **Cover** an overspent category from another category or the Savings pot.
 - When the month's money is used up, take money from the Savings pot.

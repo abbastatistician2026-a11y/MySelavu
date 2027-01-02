@@ -372,4 +372,24 @@
     <string name="more_than_there">அதில் அவ்வளவு இல்லை</string>
     <string name="nothing_to_cover_with">எந்த வகையிலும் பணம் மீதி இல்லை; சேமிப்புப் பெட்டியும் காலியாக உள்ளது.</string>
     <string name="taken_from_pot">சேமிப்பிலிருந்து %1$s எடுக்கப்பட்டது</string>
+    <string name="left_this_month">இந்த மாதம் மீதமுள்ள பணம்</string>
+    <string name="spent_so_far">இதுவரை செலவு %1$s</string>
+    <string name="borrow">கடன் எடு</string>
+    <string name="borrow_title">இந்த மாதத்திற்குப் பணம்</string>
+    <string name="from_next_salary">அடுத்த மாதச் சம்பளத்திலிருந்து</string>
+    <string name="from_savings">சேமிப்பிலிருந்து (%1$s)</string>
+    <string name="borrow_hint">இந்த மாதத்தில் சேரும்; அடுத்த மாதத்தில் கழியும்.</string>
+    <string name="borrowed_note">அடுத்த சம்பளத்திலிருந்து கடன்</string>
+    <string name="payback_note">கடந்த மாதக் கடனைத் திருப்புதல்</string>
+    <string name="borrowed_done">%1$s இந்த மாதத்தில் சேர்ந்தது</string>
+    <string name="suggestion">பரிந்துரை</string>
+    <string name="guide_days">மீதி நாட்களுக்கு ஒரு நாளைக்கு சுமார் %1$s.</string>
+    <string name="guide_income">உங்கள் வருமானத்தில் ஒரு நாளைக்கு சுமார் %1$s.</string>
+    <string name="guide_nothing">நாட்களுக்குப் பிரிக்க மீதி இல்லை. கடன் எடுக்கலாம் அல்லது சேமிப்பைப் பயன்படுத்தலாம்.</string>
+    <string name="based_on">எதை வைத்துக் கணக்கிடுவது</string>
+    <string name="base_left">மீதப் பணம்</string>
+    <string name="base_savings">மீதப் பணம் + சேமிப்பு</string>
+    <string name="base_income">வருமானம்</string>
+    <string name="show_plan">வகைகள், பில்களைக் காட்டு</string>
+    <string name="hide_plan">வகைகள், பில்களை மறை</string>
 </resources>

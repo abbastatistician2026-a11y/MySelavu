@@ -124,6 +124,7 @@ class BudgetRepository(
             }
             fixed.forEachIndexed { i, f -> insertFixed(f, from, i) }
             categories.forEachIndexed { i, c -> insertCategory(c, from, i) }
+            if (categories.isEmpty()) insertCategory(CategoryInput("General", "🧾", 0xFF607D8B, CategoryType.SPENDING, Money.ZERO), from, 0)
         }
     }
 
@@ -351,8 +352,31 @@ class BudgetRepository(
     suspend fun addExtraIncome(amount: Money, date: LocalDate, note: String): Long =
         rulesDao.insertExtraIncome(ExtraIncomeEntity(date = date, amountPaise = amount.paise, note = note.trim(), createdAt = now()))
 
-    suspend fun deleteExtraIncome(e: ExtraIncomeEntity) = rulesDao.deleteExtraIncome(e)
-    suspend fun restoreExtraIncome(e: ExtraIncomeEntity) { rulesDao.insertExtraIncome(e) }
+    /** Deletes an entry; for money borrowed from the next salary, both halves go. Returns what was deleted. */
+    suspend fun deleteExtraIncome(e: ExtraIncomeEntity): List<ExtraIncomeEntity> = db.withTransaction {
+        val both = listOfNotNull(e, rulesDao.extraIncomeAt(e.createdAt, -e.amountPaise))
+        both.forEach { rulesDao.deleteExtraIncome(it) }
+        both
+    }
+    suspend fun restoreExtraIncome(list: List<ExtraIncomeEntity>) = db.withTransaction {
+        list.forEach { rulesDao.insertExtraIncome(it) }
+    }
+
+    /**
+     * Adds [amount] to this month's money and takes the same amount off next month's.
+     * Kept as two extra-income entries with the same time stamp: plus today, minus on the first day after this month.
+     */
+    suspend fun borrowFromNextSalary(amount: Money, borrowedNote: String, paybackNote: String): Boolean {
+        ensureUpToDate()
+        val current = currentPeriod() ?: return false
+        if (!amount.isPositive) return false
+        db.withTransaction {
+            val stamp = now()
+            rulesDao.insertExtraIncome(ExtraIncomeEntity(date = clock.today(), amountPaise = amount.paise, note = borrowedNote, createdAt = stamp))
+            rulesDao.insertExtraIncome(ExtraIncomeEntity(date = current.endDate.plusDays(1), amountPaise = -amount.paise, note = paybackNote, createdAt = stamp))
+        }
+        return true
+    }
 
     // ------------------------------------------------------------------
     // Fixed expenses

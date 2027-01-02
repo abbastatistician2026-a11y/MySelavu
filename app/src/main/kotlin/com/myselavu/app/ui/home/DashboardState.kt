@@ -11,6 +11,7 @@ import com.myselavu.app.data.settings.AppSettings
 import com.myselavu.core.budget.CategorySnapshot
 import com.myselavu.core.budget.CategoryTransfer
 import com.myselavu.core.budget.CategoryType
+import com.myselavu.core.budget.GuideBase
 import com.myselavu.core.budget.FixedSnapshot
 import com.myselavu.core.budget.PeriodActivity
 import com.myselavu.core.budget.PeriodSnapshot
@@ -60,6 +61,7 @@ data class DashboardState(
     val hideAmounts: Boolean,
     /** First day the app was used (start of the first budget month). */
     val trackingSince: LocalDate,
+    val guideBase: GuideBase = GuideBase.MONEY_LEFT,
 )
 
 /** Pure function: turns database rows into everything the dashboard shows. */
@@ -126,5 +128,6 @@ fun buildDashboard(
         overall = overall, cards = cards, bills = bills, recent = recent, categoriesById = byId,
         streak = streak, hideAmounts = settings.hideAmounts,
         trackingSince = firstStart ?: p.start,
+        guideBase = settings.guideBase,
     )
 }

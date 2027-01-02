@@ -25,6 +25,7 @@ import com.myselavu.app.data.settings.AppSettings
 import com.myselavu.app.data.settings.ThemeMode
 import com.myselavu.app.ui.home.DashboardState
 import com.myselavu.app.ui.home.buildDashboard
+import com.myselavu.core.budget.GuideBase
 import com.myselavu.core.budget.CategoryTransfer
 import com.myselavu.core.budget.CategoryType
 import com.myselavu.core.budget.UnspentMode
@@ -98,7 +99,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
             ed.observeSpendingDays(today.minusDays(120), today),
         ) { sums, extra, days -> Triple(sums, extra, days) }
         val learned = flow { emit(repo.patternHistory(start) to repo.firstPeriodStart()) }
-        combine(snapshotParts, activityParts, db.rulesDao().observeAllCategories(), ed.observeRecent(5), combine(learned, c.settings.settings) { l, s -> l to s }) {
+        combine(snapshotParts, activityParts, db.rulesDao().observeAllCategories(), ed.observeRecent(15), combine(learned, c.settings.settings) { l, s -> l to s }) {
                 snap, act, cats, recent, ls ->
             buildDashboard(
                 period = p, categoryRows = snap.first, fixedRows = snap.second, transfers = snap.third,
@@ -219,8 +220,8 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun deleteExtraIncome(e: ExtraIncomeEntity) = viewModelScope.launch {
-        repo.deleteExtraIncome(e)
-        say(UiMessage(R.string.deleted, actionLabel = R.string.undo, action = { repo.restoreExtraIncome(e) }))
+        val gone = repo.deleteExtraIncome(e)
+        say(UiMessage(R.string.deleted, actionLabel = R.string.undo, action = { repo.restoreExtraIncome(gone) }))
     }
 
     // ---------- Fixed expenses ----------
@@ -291,6 +292,14 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
             say(UiMessage(R.string.taken_from_pot, listOf(IndianFormat.format(amount))))
         }
     }
+
+    fun borrowNextSalary(amount: Money, borrowedNote: String, paybackNote: String) = viewModelScope.launch {
+        if (repo.borrowFromNextSalary(amount, borrowedNote, paybackNote)) {
+            say(UiMessage(R.string.borrowed_done, listOf(IndianFormat.format(amount))))
+        }
+    }
+
+    fun setGuideBase(base: GuideBase) = viewModelScope.launch { c.settings.setGuideBase(base) }
 
     // ---------- Summaries & plan ----------
 

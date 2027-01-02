@@ -374,4 +374,24 @@
     <string name="more_than_there">That is more than it has</string>
     <string name="nothing_to_cover_with">No category has money left and the Savings pot is empty.</string>
     <string name="taken_from_pot">%1$s taken from savings</string>
+    <string name="left_this_month">Money left this month</string>
+    <string name="spent_so_far">%1$s spent so far</string>
+    <string name="borrow">Borrow</string>
+    <string name="borrow_title">Get money for this month</string>
+    <string name="from_next_salary">From next month\'s salary</string>
+    <string name="from_savings">From savings (%1$s)</string>
+    <string name="borrow_hint">It is added to this month and taken off next month.</string>
+    <string name="borrowed_note">Borrowed from next salary</string>
+    <string name="payback_note">Paying back last month</string>
+    <string name="borrowed_done">%1$s added to this month</string>
+    <string name="suggestion">Suggestion</string>
+    <string name="guide_days">About %1$s a day for the rest of this month.</string>
+    <string name="guide_income">Your income allows about %1$s a day.</string>
+    <string name="guide_nothing">Nothing left to spread over the days. You can borrow or use savings.</string>
+    <string name="based_on">Work it out from</string>
+    <string name="base_left">Money left</string>
+    <string name="base_savings">Money left + savings</string>
+    <string name="base_income">Income</string>
+    <string name="show_plan">Show categories and bills</string>
+    <string name="hide_plan">Hide categories and bills</string>
 </resources>
